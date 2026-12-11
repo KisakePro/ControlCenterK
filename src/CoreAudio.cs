@@ -371,6 +371,27 @@ namespace ControlCenterK
             finally { Release(e); }
         }
 
+        /// <summary>
+        /// Remet à 100 % le volume de chaque application (et des sons système) sur toutes les sorties, sauf celles
+        /// de "except" (pilotées par le contrôleur) ; renvoie le nombre de volumes corrigés.
+        /// </summary>
+        public int LockSessionVolumes(HashSet<string> except)
+        {
+            int fixedCount = 0;
+            foreach (var s in Sessions(false))
+            {
+                if (s.Proc != null && except.Contains(s.Proc)) continue;
+                try
+                {
+                    float v;
+                    s.Vol.GetMasterVolume(out v);
+                    if (v < 0.995f) { s.Vol.SetMasterVolume(1f, ref Ctx); fixedCount++; }
+                }
+                catch { }
+            }
+            return fixedCount;
+        }
+
         public List<AppInfo> ListApps()
         {
             var seen = new HashSet<string>();

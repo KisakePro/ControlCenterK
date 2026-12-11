@@ -178,6 +178,7 @@ namespace ControlCenterK
         public string LastUpdateCheck { get; set; }
         public string NotifiedVersion { get; set; }              // dernière version annoncée (notification affichée une seule fois)
         public bool ModMidi { get; set; }                        // module "Contrôleur MIDI"
+        public bool LockAppVolumes { get; set; }                 // volumes des applications toujours à 100 %
         public bool ModRouter { get; set; }                      // module "Routage audio"
         public bool ModMouse { get; set; }                       // module "Souris"
         public bool ModKeyboard { get; set; }                    // module "Clavier"

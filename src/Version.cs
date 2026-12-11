@@ -9,10 +9,10 @@ namespace ControlCenterK
 {
     public static class AppVersion
     {
-        public const string Current = "0.9.2";
+        public const string Current = "0.9.3";
 
         /// <summary>Version d'assembly (4 nombres) : Current complété par .0 si besoin.</summary>
-        public const string Assembly = "0.9.2.0";
+        public const string Assembly = "0.9.3.0";
 
         /// <summary>Dépôt GitHub où sont publiées les versions (Releases).</summary>
         public const string Repo = "KisakePro/ControlCenterK";

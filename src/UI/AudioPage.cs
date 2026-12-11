@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -12,6 +12,8 @@ namespace ControlCenterK
         readonly AppConfig cfg;
         readonly Label title, sub;
         readonly FlatButton btnRefresh;
+        readonly Toggle lockToggle;
+        readonly Label lockLabel, lockHint;
         readonly Panel list;
         readonly List<Control> rows = new List<Control>();
         // entrées à gauche, sorties à droite, applications en dessous sur toute la largeur
@@ -30,6 +32,13 @@ namespace ControlCenterK
             btnRefresh = new FlatButton("Actualiser") { Glyph = Glyphs.Refresh };
             btnRefresh.FitWidth();
             btnRefresh.Click += (s, e) => Reload();
+            lockToggle = new Toggle();
+            lock (AppConfig.Sync) lockToggle.Checked = cfg.LockAppVolumes;
+            lockToggle.CheckedChanged += (s, e) => { lock (AppConfig.Sync) cfg.LockAppVolumes = lockToggle.Checked; cfg.Save(); };
+            lockLabel = Theme.Label("Volume des applications toujours à 100 %", Theme.Semi(9.5f), Theme.Text, BackColor);
+            lockHint = Theme.Label("Le mélangeur Windows reste au maximum pour chaque application : réglez avec la sortie. Les applications pilotées par le contrôleur ne sont pas touchées.",
+                Theme.Ui(8.5f), Theme.Muted, BackColor);
+            Controls.AddRange(new Control[] { lockToggle, lockLabel, lockHint });
             list = new Panel { AutoScroll = true, BackColor = Theme.Bg };
             list.HandleCreated += (s, e) => Theme.DarkScroll(list);
             list.Resize += (s, e) => LayoutRows();
@@ -44,7 +53,12 @@ namespace ControlCenterK
             title.Location = new Point(pad - Theme.S(2), Theme.S(20));
             sub.Location = new Point(pad, title.Bottom + Theme.S(2));
             btnRefresh.Location = new Point(ClientSize.Width - pad - btnRefresh.Width, Theme.S(30));
-            list.SetBounds(pad, Theme.S(100), ClientSize.Width - pad - Theme.S(12), ClientSize.Height - Theme.S(100) - Theme.S(12));
+            lockToggle.Location = new Point(pad, sub.Bottom + Theme.S(14));
+            lockLabel.Location = new Point(lockToggle.Right + Theme.S(10), lockToggle.Top + Theme.S(1));
+            lockHint.Location = new Point(lockLabel.Left, lockLabel.Bottom + Theme.S(2));
+            lockHint.MaximumSize = new Size(Math.Max(Theme.S(200), ClientSize.Width - lockLabel.Left - pad), 0);
+            int top = lockHint.Bottom + Theme.S(14);
+            list.SetBounds(pad, top, ClientSize.Width - pad - Theme.S(12), ClientSize.Height - top - Theme.S(12));
         }
 
         public void Reload()
