@@ -45,7 +45,7 @@ Pilotez le volume de Windows avec un contrôleur physique.
 - **Périphériques audio virtuels** : de vraies cartes son (« Haut-parleurs » / « Microphone ») visibles par tous vos logiciels.
 
 ### 🔊 Périphériques audio
-Entrées à gauche, sorties à droite, applications en dessous : donnez un nom plus court ou masquez ce que vous ne voulez pas voir dans les menus.
+Entrées à gauche, sorties à droite, applications en dessous : donnez un nom plus court ou masquez ce que vous ne voulez pas voir dans les menus. Option pour garder le volume de chaque application à 100 % dans le mélangeur Windows (on règle alors avec les sorties).
 
 ### 🖱️ Souris
 Branchez une souris : elle est **détectée automatiquement** et configurée.

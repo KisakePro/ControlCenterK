@@ -2,6 +2,11 @@
 
 Chaque section `## [x.y.z]` sert de notes à la Release GitHub correspondante.
 
+## [0.9.3] - 2026-12-11 (BETA)
+
+- Périphériques audio : option « Volume des applications toujours à 100 % » : le mélangeur Windows est remis au maximum
+  pour chaque application (toutes les 2 s), on règle avec les sorties ; les applications pilotées par le contrôleur ne sont pas touchées.
+
 ## [0.9.2] - 2026-11-18 (BETA)
 
 - Capture vidéo : son du PC et micro réglés séparément, au choix parmi les sorties et micros du mélangeur Windows.

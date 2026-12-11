@@ -98,8 +98,31 @@ namespace ControlCenterK
 
         #region Cycle de vie
 
+        Timer lockTimer;
+
+        /// <summary>
+        /// Option « volumes des applications à 100 % » : certaines applications (Discord, jeux, atténuation de
+        /// Windows…) baissent leur propre volume ; on le remet à 100 % toutes les 2 s. Les applications pilotées
+        /// par le contrôleur ne sont pas touchées, ni l'application au premier plan si un contrôle la vise.
+        /// </summary>
+        void LockVolumes()
+        {
+            HashSet<string> except;
+            bool focus = false;
+            lock (AppConfig.Sync)
+            {
+                if (!Cfg.LockAppVolumes) return;
+                except = AssignedAppsLocked();
+                foreach (var m in Cfg.Controls.Values)
+                    foreach (var t in m.Targets) if (t.Type == "focus") focus = true;
+            }
+            if (focus) { var p = Native.ExeName(Native.ProcessPath(Native.ForegroundPid())); if (p != null) except.Add(p); }
+            Post(() => audio.LockSessionVolumes(except));
+        }
+
         public void Start()
         {
+            lockTimer = new Timer(_ => { try { LockVolumes(); } catch { } }, null, 2000, 2000);
             running = true;
             thread = new Thread(Loop) { IsBackground = true, Name = "ControlCenterK.Engine" };
             thread.SetApartmentState(ApartmentState.MTA);
@@ -108,6 +131,7 @@ namespace ControlCenterK
 
         public void Stop()
         {
+            if (lockTimer != null) { lockTimer.Dispose(); lockTimer = null; }
             if (valuesTimer != null) { valuesTimer.Dispose(); valuesTimer = null; }
             FlushValues();
             CloseMidi();
