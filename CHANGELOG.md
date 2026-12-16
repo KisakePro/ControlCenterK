@@ -2,6 +2,13 @@
 
 Chaque section `## [x.y.z]` sert de notes à la Release GitHub correspondante.
 
+## [0.9.4] - 2026-12-16 (BETA)
+
+- Capture d'écran : loupe près du curseur pendant la sélection (pixels agrandis, croix sur le pixel visé, position et couleur).
+- Capture d'écran : flèches du clavier pour déplacer le curseur pixel par pixel (Maj = 10), la zone suit pendant le glissé.
+- Éditeur : panneau Calques (sélectionner, masquer / afficher, glisser pour réordonner, monter / descendre, supprimer, double-clic = modifier un texte).
+- Éditeur : curseurs « Trait » (1 à 40 px) et « Texte » (8 à 160 px, texte et numéros), appliqués aussi à l'élément sélectionné ; molette = ±1.
+
 ## [0.9.3] - 2026-12-11 (BETA)
 
 - Périphériques audio : option « Volume des applications toujours à 100 % » : le mélangeur Windows est remis au maximum
