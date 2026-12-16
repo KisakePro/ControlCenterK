@@ -20,6 +20,7 @@ namespace ControlCenterK
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out ScreenCapture.RECT r, int size);
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         delegate bool EnumProc(IntPtr h, IntPtr l);
 
         readonly Bitmap frozen, dimmed;
@@ -114,6 +115,26 @@ namespace ControlCenterK
             Finish(new Rectangle(r.X + desk.X, r.Y + desk.Y, r.Width, r.Height));
         }
 
+        /// <summary>Flèches : déplace le curseur d'un pixel (Maj = 10) ; pendant un glissé, la zone suit.</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            int step = (keyData & Keys.Shift) != 0 ? 10 : 1, dx = 0, dy = 0;
+            switch (keyData & Keys.KeyCode)
+            {
+                case Keys.Left: dx = -step; break;
+                case Keys.Right: dx = step; break;
+                case Keys.Up: dy = -step; break;
+                case Keys.Down: dy = step; break;
+                default: return base.ProcessCmdKey(ref msg, keyData);
+            }
+            cur = new Point(Math.Max(0, Math.Min(desk.Width - 1, cur.X + dx)), Math.Max(0, Math.Min(desk.Height - 1, cur.Y + dy)));
+            var prev = SetThreadDpiAwarenessContext(new IntPtr(-4)); // pixels physiques, comme l'image figée
+            try { var p = Screen(cur); SetCursorPos(p.X, p.Y); }
+            finally { SetThreadDpiAwarenessContext(prev); }
+            Invalidate();
+            return true;
+        }
+
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) Finish(Rectangle.Empty);
@@ -150,9 +171,10 @@ namespace ControlCenterK
                     using (var bg = new SolidBrush(Color.FromArgb(200, 20, 22, 28))) g.FillRectangle(bg, box);
                     g.DrawString(info, font, Brushes.White, box.X + 5, box.Y + 2);
                 }
+                DrawLoupe(g, font, info.Length > 0);
                 // aide en haut de l'écran sous la souris
                 var scr = System.Windows.Forms.Screen.FromPoint(Screen(cur)).Bounds;
-                string help = "Glisser : zone   ·   Clic : fenêtre   ·   Entrée : écran entier   ·   Échap : annuler";
+                string help = "Glisser : zone   ·   Clic : fenêtre   ·   Flèches : pixel par pixel   ·   Entrée : écran entier   ·   Échap : annuler";
                 var hs = g.MeasureString(help, font);
                 float hx = scr.X - desk.X + (scr.Width - hs.Width) / 2, hy = scr.Y - desk.Y + 18;
                 using (var bg = new SolidBrush(Color.FromArgb(200, 20, 22, 28)))
@@ -160,6 +182,75 @@ namespace ControlCenterK
                     g.FillPath(bg, path);
                 g.DrawString(help, font, Brushes.White, hx, hy);
             }
+        }
+
+        const int LoupeCells = 15, LoupeZoom = 9;
+
+        /// <summary>Loupe ronde près du curseur : pixels agrandis, croix sur le pixel visé, position et couleur.</summary>
+        void DrawLoupe(Graphics g, Font font, bool infoShown)
+        {
+            int size = LoupeCells * LoupeZoom, half = LoupeCells / 2, gap = 26, infoH = 46;
+            var scr = System.Windows.Forms.Screen.FromPoint(Screen(cur)).Bounds;
+            scr.Offset(-desk.X, -desk.Y);
+            int x = cur.X + gap, y = cur.Y + gap + (infoShown ? 30 : 0);
+            if (x + size > scr.Right) x = cur.X - gap - size;
+            if (y + size + infoH > scr.Bottom) y = cur.Y - gap - size - infoH;
+            var dest = new Rectangle(x, y, size, size);
+            var state = g.Save();
+            using (var clip = new GraphicsPath())
+            {
+                clip.AddEllipse(dest);
+                g.SetClip(clip);
+                g.FillRectangle(Brushes.Black, dest);
+                g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                var src = Rectangle.Intersect(new Rectangle(cur.X - half, cur.Y - half, LoupeCells, LoupeCells), new Rectangle(0, 0, frozen.Width, frozen.Height));
+                if (!src.IsEmpty)
+                {
+                    var d = new Rectangle(x + (src.X - (cur.X - half)) * LoupeZoom, y + (src.Y - (cur.Y - half)) * LoupeZoom, src.Width * LoupeZoom, src.Height * LoupeZoom);
+                    g.DrawImage(frozen, d, src, GraphicsUnit.Pixel);
+                }
+                g.PixelOffsetMode = PixelOffsetMode.Default;
+                using (var grid = new Pen(Color.FromArgb(28, 255, 255, 255)))
+                    for (int i = 1; i < LoupeCells; i++)
+                    {
+                        g.DrawLine(grid, x + i * LoupeZoom, y, x + i * LoupeZoom, y + size);
+                        g.DrawLine(grid, x, y + i * LoupeZoom, x + size, y + i * LoupeZoom);
+                    }
+                // croix : bandes sur la ligne et la colonne du pixel visé
+                int cx = x + half * LoupeZoom, cy = y + half * LoupeZoom;
+                using (var band = new SolidBrush(Color.FromArgb(90, 76, 141, 255)))
+                {
+                    g.FillRectangle(band, x, cy, cx - x, LoupeZoom);
+                    g.FillRectangle(band, cx + LoupeZoom, cy, x + size - cx - LoupeZoom, LoupeZoom);
+                    g.FillRectangle(band, cx, y, LoupeZoom, cy - y);
+                    g.FillRectangle(band, cx, cy + LoupeZoom, LoupeZoom, y + size - cy - LoupeZoom);
+                }
+                g.DrawRectangle(Pens.Black, cx - 1, cy - 1, LoupeZoom + 1, LoupeZoom + 1);
+                g.DrawRectangle(Pens.White, cx, cy, LoupeZoom - 1, LoupeZoom - 1);
+            }
+            g.Restore(state);
+            var smooth = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var outer = new Pen(Color.FromArgb(160, 0, 0, 0), 4)) g.DrawEllipse(outer, dest);
+            using (var ring = new Pen(Color.White, 2)) g.DrawEllipse(ring, dest);
+            g.SmoothingMode = smooth;
+
+            // position (écran) et couleur du pixel visé
+            var at = Screen(cur);
+            Color c = cur.X >= 0 && cur.Y >= 0 && cur.X < frozen.Width && cur.Y < frozen.Height ? frozen.GetPixel(cur.X, cur.Y) : Color.Black;
+            string l1 = "X " + at.X + "   Y " + at.Y, l2 = "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+            var s1 = g.MeasureString(l1, font);
+            float bw = Math.Max(s1.Width, g.MeasureString(l2, font).Width + 22) + 16, bh = s1.Height * 2 + 8;
+            var box = new RectangleF(x + (size - bw) / 2, y + size + 6, bw, bh);
+            using (var bg = new SolidBrush(Color.FromArgb(215, 20, 22, 28)))
+            using (var path = Rounded(box, 6))
+                g.FillPath(bg, path);
+            g.DrawString(l1, font, Brushes.White, box.X + 8, box.Y + 3);
+            var sw = new RectangleF(box.X + 8, box.Y + 5 + s1.Height + (s1.Height - 14) / 2, 14, 14);
+            using (var b = new SolidBrush(c)) g.FillRectangle(b, sw);
+            g.DrawRectangle(Pens.White, sw.X, sw.Y, sw.Width, sw.Height);
+            g.DrawString(l2, font, Brushes.White, box.X + 30, box.Y + 3 + s1.Height);
         }
 
         static GraphicsPath Rounded(RectangleF r, float rad)

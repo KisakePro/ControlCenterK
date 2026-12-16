@@ -177,6 +177,78 @@ namespace ControlCenterK
         }
     }
 
+    /// <summary>Curseur compact « libellé — piste — valeur » ; molette = ±1 ; Changed pendant le glissé, Released à la fin.</summary>
+    sealed class ValueSlider : DarkControl
+    {
+        readonly string label, suffix;
+        readonly int min, max;
+        int value;
+        bool dragging;
+        public event Action Changed, Released;
+
+        public ValueSlider(string label, int min, int max, int value, string suffix)
+        {
+            this.label = label; this.min = min; this.max = max; this.suffix = suffix;
+            this.value = value;
+            Height = Theme.S(32);
+            Cursor = Cursors.Hand;
+        }
+
+        public int Value
+        {
+            get { return value; }
+            set { this.value = Math.Max(min, Math.Min(max, value)); Invalidate(); }
+        }
+
+        int LabelW { get { return TextRenderer.MeasureText(label, Font).Width + Theme.S(12); } }
+        Rectangle Track { get { int l = LabelW; return new Rectangle(l, Height / 2 - Theme.S(2), Width - l - Theme.S(58), Theme.S(4)); } }
+
+        void Pick(int x)
+        {
+            var t = Track;
+            int v = min + (int)Math.Round((x - t.Left) * (max - min) / (double)Math.Max(1, t.Width));
+            v = Math.Max(min, Math.Min(max, v));
+            if (v == value) return;
+            Value = v;
+            if (Changed != null) Changed();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return; Focus(); dragging = true; Pick(e.X); }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (dragging) Pick(e.X); }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (!dragging) return;
+            dragging = false;
+            if (Released != null) Released();
+        }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            int v = Math.Max(min, Math.Min(max, value + (e.Delta > 0 ? 1 : -1)));
+            if (v == value) return;
+            Value = v;
+            if (Changed != null) Changed();
+            if (Released != null) Released();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Prepare(e);
+            var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
+            Theme.FillRound(g, Hover ? Theme.SurfaceHi : Theme.Surface, r, Theme.S(6));
+            Theme.DrawRound(g, Theme.Border, r, Theme.S(6));
+            TextRenderer.DrawText(g, label, Font, new Rectangle(Theme.S(10), 0, LabelW, Height), Theme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            var t = Track;
+            Theme.FillRound(g, Theme.Bg, t, Theme.S(2));
+            int x = t.Left + (int)Math.Round((value - min) * t.Width / (double)Math.Max(1, max - min));
+            if (x > t.Left) Theme.FillRound(g, Theme.Accent, new RectangleF(t.Left, t.Top, x - t.Left, t.Height), Theme.S(2));
+            int k = Theme.S(12);
+            g.FillEllipse(Brushes.White, x - k / 2, Height / 2 - k / 2, k, k);
+            TextRenderer.DrawText(g, value + suffix, Font, new Rectangle(Width - Theme.S(54), 0, Theme.S(46), Height), Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+        }
+    }
+
     class NavButton : DarkControl
     {
         public string Glyph;

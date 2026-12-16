@@ -94,9 +94,9 @@ Partagez **une zone de l'écran sur Discord comme une webcam** (« KStS Virtual 
 
 ### 📸 Capture d'écran
 Comme ShareX :
-- **Impr. écran** fige l'écran : glisser = zone, clic = fenêtre, Entrée = écran entier. **Ctrl+Impr** = écran sous la souris, **Alt+Impr** = fenêtre active.
+- **Impr. écran** fige l'écran : glisser = zone, clic = fenêtre, Entrée = écran entier ; **loupe** (pixels agrandis, position, couleur) et **flèches** pour viser au pixel près. **Ctrl+Impr** = écran sous la souris, **Alt+Impr** = fenêtre active.
 - Un **menu** apparaît à côté de la sélection : copier, enregistrer, copier et enregistrer, enregistrer sous, ouvrir l'éditeur.
-- **Éditeur** : sélection (déplacer, redimensionner), rectangle, ellipse, ligne, flèche, crayon, surligneur, texte, numéros, floutage, images collées (Ctrl+V), couleur, épaisseur, annuler / rétablir.
+- **Éditeur** : sélection (déplacer, redimensionner), rectangle, ellipse, ligne, flèche, crayon, surligneur, texte, numéros, floutage, images collées (Ctrl+V), couleur, épaisseur des traits et taille du texte (curseurs), **calques** (masquer, réordonner, supprimer), annuler / rétablir.
 - Dossier, nom des fichiers, PNG ou JPEG, action par défaut, liste des dernières captures.
 
 ### 🎬 Capture vidéo
